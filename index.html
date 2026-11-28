@@ -621,11 +621,12 @@ main{padding-bottom:96px}
     <div><div class="eyebrow">Sin papel y sin cuentas</div><h2>En el coche</h2></div>
     <div class="carscore" id="carScore" aria-live="polite"></div>
   </div>
-  <p class="lead">Preguntas rápidas para repasar fórmulas, unidades y cómo enfocar un problema. No hay que calcular nada: se contestan de cabeza desde el móvil. Todas quedan en el historial.</p>
+  <p class="lead">Preguntas rápidas para repasar fórmulas, unidades, despejes y cómo enfocar un problema. No hay que calcular nada: se contestan de cabeza desde el móvil. Con <b>★ Para mí</b> primero repasa lo que ha fallado y, de lo que acierta, sube un poco la dificultad. Todo queda en el historial.</p>
   <div class="hfilters">
     <button class="btn ghost small" data-cf="all" aria-pressed="true">Todo</button>
     <button class="btn ghost small" data-cf="fue" aria-pressed="false">Fuerzas</button>
     <button class="btn ghost small" data-cf="cin" aria-pressed="false">MRU y MRUA</button>
+    <button class="btn small" data-cf="me" aria-pressed="false">★ Para mí</button>
     <label class="chk" id="carVoiceWrap" for="carVoice"><input type="checkbox" id="carVoice"> Leer en voz alta</label>
     <button class="btn ghost small" id="carRepeat">🔊 Repetir</button>
   </div>
@@ -2014,33 +2015,102 @@ const QUICK=[
 ['gra','En una gráfica velocidad–tiempo, la pendiente es…',['La aceleración','La velocidad','La posición'],0,'Δv / Δt.'],
 ['gra','En una gráfica v–t, el área bajo la línea es…',['El desplazamiento','La aceleración','La masa'],0,'Velocidad por tiempo.'],
 ['gra','En v–t, una recta horizontal indica…',['MRU','MRUA','Que está parado'],0,'La velocidad no cambia. Parado sería la recta en v = 0.'],
-['gra','En x–t, una parábola indica…',['MRUA','MRU','Reposo'],0,'Por el término ½·a·t².']
+['gra','En x–t, una parábola indica…',['MRUA','MRU','Reposo'],0,'Por el término ½·a·t².'],
+['mrua','Despeja t de v = v₀ + a·t',['t = (v − v₀) / a','t = v / a − v₀','t = a / (v − v₀)'],0,'Primero pasa v₀ restando y después a dividiendo.',2],
+['mrua','Despeja a de v = v₀ + a·t',['a = (v − v₀) / t','a = (v + v₀) / t','a = v / t − v₀'],0,'v₀ pasa restando a la izquierda; t pasa dividiendo.',2],
+['mru','Despeja t de x = x₀ + v·t',['t = (x − x₀) / v','t = x / v − x₀','t = (x + x₀) / v'],0,'Resta x₀ a los dos lados y luego divide entre v.',2],
+['mru','Despeja v de x = x₀ + v·t',['v = (x − x₀) / t','v = x / t + x₀','v = t / (x − x₀)'],0,'Igual que antes: primero x₀ fuera, luego t dividiendo.',2],
+['mrua','Despeja t de x = ½·a·t² (parte del reposo, x₀ = 0)',['t = √(2x / a)','t = 2x / a','t = √(x / 2a)'],0,'El ½ pasa multiplicando (2x), a dividiendo y el cuadrado como raíz.',2],
+['mrua','Despeja a de x = ½·a·t²',['a = 2x / t²','a = x / (2t²)','a = 2x / t'],0,'El ½ pasa como 2 multiplicando y t² dividiendo.',2],
+['new','Despeja m de F = m·a',['m = F / a','m = F · a','m = a / F'],0,'a está multiplicando: pasa dividiendo.',2],
+['hoo','Despeja Δx de F = k·Δx',['Δx = F / k','Δx = F · k','Δx = k / F'],0,'k pasa dividiendo.',2],
+['roz','Despeja μ de F_r = μ·N',['μ = F_r / N','μ = F_r · N','μ = N / F_r'],0,'N pasa dividiendo. Por eso μ no tiene unidades.',2],
+['com','Despeja F₂ de R = √(F₁² + F₂²)',['F₂ = √(R² − F₁²)','F₂ = R − F₁','F₂ = √(R² + F₁²)'],0,'Elevas al cuadrado, pasas F₁² restando y haces la raíz.',2],
+['grav','Despeja d de g = G·M / d²',['d = √(G·M / g)','d = G·M / g','d = √(g / (G·M))'],0,'d² pasa multiplicando, g dividiendo y el cuadrado como raíz.',2],
+['grav','Despeja m de F = G·M·m / d²',['m = F·d² / (G·M)','m = F / (G·M·d²)','m = G·M / (F·d²)'],0,'d² pasa multiplicando y G·M dividiendo.',2],
+['din','Trineo: te dan masa, μ, la fuerza con que tiras y el tiempo. Piden la distancia. ¿En qué orden?',['N → F_r → resultante → a → x = ½·a·t²','x = v·t directamente','a = F/m → x = ½·a·t², sin rozamiento'],0,'Primero las fuerzas para sacar a; luego la cinemática.',2],
+['fre','Te dan v₀ y la aceleración de frenada y piden la distancia hasta pararse. ¿Qué haces primero?',['Saco t con v = 0 en v = v₀ + a·t','Uso x = v₀·t directamente','Divido v₀ entre a y ya es la distancia'],0,'Con el tiempo de frenada, después lo metes en la ecuación de la posición.',2],
+['din','Un coche va a 72 km/h y frena solo por rozamiento (te dan μ). ¿Qué haces primero?',['Paso 72 km/h a m/s','Calculo la masa','Uso x = v·t'],0,'Unidades en SI antes de nada. Luego a = −μ·g y la frenada del MRUA.',2],
+['grav','Un satélite está a 400 km de altura. ¿Qué d usas en la gravitación?',['R_T + 400 000 m','400 km','R_T − 400 000 m'],0,'Distancia entre centros y en metros.',2],
+['hoo','Cuelgas una masa de un muelle y te dan el alargamiento en cm. Piden k. ¿Qué pasos?',['P = m·g, Δx a metros y k = P / Δx','k = m / Δx','k = m · Δx en cm'],0,'La fuerza es el peso y el alargamiento va en metros.',2],
+['hoo','Un muelle mide L₁ con F₁ y L₂ con F₂. ¿Cómo sacas k?',['k = (F₂ − F₁) / (L₂ − L₁)','k = F₂ / L₂','k = (F₁ + F₂) / (L₁ + L₂)'],0,'Lo que cambia la fuerza entre lo que cambia la longitud (en metros).',2],
+['din','Calculas la aceleración de un trineo y te sale negativa aunque tiras hacia delante. ¿Qué significa?',['Tu fuerza no supera el rozamiento: no se mueve','Que va hacia atrás','Que hay un error de signo y la cambias a positiva'],0,'Si F es menor que el rozamiento máximo, el trineo sigue quieto (a = 0).',2],
+['fza','Te dan el peso de algo en la Tierra y piden su peso en Marte. ¿Qué haces?',['m = P / 9,8 y luego P’ = m·g de Marte','Multiplico el peso por la g de Marte','El peso es el mismo'],0,'La masa es lo que no cambia: pasa siempre por ella.',2],
+['new','Te dan F y a y piden el peso. ¿Qué pasos?',['m = F / a y luego P = m·g','P = F · a','P = F / g'],0,'Primero la masa con Newton; luego el peso.',2],
+['enc','Persecución: B sale 50 m por delante. ¿Cómo es su ecuación?',['x_B = 50 + v_B·t','x_B = v_B·t','x_B = 50 − v_B·t'],0,'Su posición inicial es 50 m y va en sentido positivo.',2],
+['seg','Lanzas una pelota desde 2 m de altura y piden cuándo llega al suelo. ¿Qué planteas?',['0 = 2 + v₀·t − 4,9·t² (ecuación de 2.º grado)','t = v₀ / 9,8','2 = v₀·t'],0,'En el suelo y = 0, con y₀ = 2 m. Te quedas con la solución positiva.',2],
+['gra','Gráfica v–t con tres tramos (acelera, constante, frena). Piden la distancia total. ¿Qué haces?',['Sumo las áreas de los tres tramos','Multiplico la velocidad máxima por el tiempo total','Calculo la pendiente'],0,'Triángulo + rectángulo + triángulo.',2],
+['com','Dos fuerzas perpendiculares: piden la fuerza que deja el cuerpo en equilibrio. ¿Qué haces?',['Pitágoras para la resultante y la pongo en sentido contrario','Sumo las dos fuerzas','Resto las dos fuerzas'],0,'La equilibrante es la resultante, pero al revés.',2],
+['sig','Velocidad negativa y aceleración negativa. ¿Qué hace?',['Va cada vez más rápido hacia el lado negativo','Frena','Está parado'],0,'Mismo signo → acelera, aunque los dos sean negativos.',2],
+['gra','En una gráfica x–t, una recta horizontal significa…',['Que está parado','Que va a velocidad constante','Que acelera'],0,'La posición no cambia: v = 0.',2],
+['gra','En una v–t, una recta que baja y cruza el eje significa…',['Frena, se para y empieza a moverse en sentido contrario','Va cada vez más rápido','Está parado'],0,'Al cruzar el eje, la velocidad cambia de signo.',2],
+['cai','Dejas caer a la vez una pelota pesada y una ligera, sin aire. ¿Cuál llega antes?',['Llegan a la vez','La pesada','La ligera'],0,'La aceleración de caída es g para todos: no depende de la masa.',2],
+['grav','Si te alejas al doble de distancia del centro de la Tierra, tu peso…',['Se divide entre 4','Se divide entre 2','No cambia'],0,'Inverso del cuadrado de la distancia.',2],
+['new','Un coche va a 100 km/h constantes por una recta. ¿Cuánto vale la fuerza resultante?',['Cero','La del motor','Su peso'],0,'Velocidad constante → a = 0 → resultante 0: el motor compensa los rozamientos.',2],
+['new','Cuando corres, ¿quién te empuja hacia delante?',['El suelo, porque tú lo empujas hacia atrás','Tus piernas, sin ayuda','El aire'],0,'3.ª ley de Newton: acción y reacción. Sin rozamiento resbalarías.',2],
+['din','En una frenada por rozamiento, ¿cambia la aceleración si el trineo pesa el doble?',['No: a = −μ·g no depende de la masa','Sí, es el doble','Sí, es la mitad'],0,'El rozamiento crece con la masa, pero la masa también frena: se compensa.',2],
+['fre','Con a negativa, la fórmula te da que a los 10 s va a −4 m/s, pero el atleta frenaba. ¿Qué pasa?',['Ya se había parado antes: su velocidad es 0','Va hacia atrás a 4 m/s','El problema está mal'],0,'Calcula cuándo llega a v = 0: a partir de ahí sigue quieto.',2],
+['seg','Persecución en la que uno acelera desde parado: igualas y sale t = 0 y otro valor. ¿Cuál es el alcance?',['El otro valor','t = 0','Los dos'],0,'t = 0 es la salida, cuando estaban juntos.',2],
+['seg','En un relevo salen dos tiempos positivos. ¿Cuándo se pasa el testigo?',['En el primero','En el segundo','En la suma de los dos'],0,'El primer encuentro es cuando el que llega alcanza al que sale.',2],
+['uni','Para usar la ley de gravitación con R = 6370 km, ¿qué haces?',['Paso los km a m: 6,37·10⁶ m','Lo uso en km','Lo divido entre 1000'],0,'G está en unidades del SI.',2],
+['roz','Un objeto está quieto en el suelo y nadie lo empuja. ¿Cuánto rozamiento hay?',['Ninguno','μ·m·g','El peso'],0,'El rozamiento solo aparece si algo intenta moverlo.',2]
 ];
 function quickQ(i){const [t,q,o,ci,e]=QUICK[i];return{topic:t,qi:i,q,opts:txtOpts(o.map((x,j)=>({t:x,ok:j===ci,why:j===ci?'':e}))),steps:[['Explicación',e]]};}
 GEN.rapida={topic:'fza',fn(){return quickQ(rnd(0,QUICK.length-1));}};
-const car={filter:'all',voice:false,seen:new Set(),n:0,ok:0,streak:0,best:0,q:null,answered:false,chosen:null};
+const car={filter:'all',voice:false,seen:new Set(),n:0,ok:0,streak:0,best:0,q:null,answered:false,chosen:null,recent:[],tag:''};
 const canSpeak=typeof window.speechSynthesis!=='undefined'&&typeof window.SpeechSynthesisUtterance!=='undefined';
 function speakText(t){return plainQ(t).replace(/m\/s²/g,' metros por segundo al cuadrado').replace(/km\/h/g,' kilómetros por hora').replace(/m\/s/g,' metros por segundo').replace(/N\/m/g,' newtons por metro')
   .replace(/(\d)\s?N\b/g,'$1 newtons').replace(/(\d)\s?kg\b/g,'$1 kilos').replace(/(\d)\s?cm\b/g,'$1 centímetros').replace(/(\d)\s?km\b/g,'$1 kilómetros').replace(/(\d)\s?m\b/g,'$1 metros').replace(/(\d)\s?s\b/g,'$1 segundos')
   .replace(/·/g,' por ').replace(/²/g,' al cuadrado').replace(/√/g,'raíz de ').replace(/−/g,' menos ').replace(/Δx/g,'incremento de x').replace(/μ/g,'mu').replace(/v₀/g,'v sub cero').replace(/F_r/g,'fuerza de rozamiento');}
 function say(t){if(!car.voice||!canSpeak)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(speakText(t));u.lang='es-ES';u.rate=1;speechSynthesis.speak(u);}catch(e){}}
-function carMatch(t){return car.filter==='all'||(car.filter==='fue'?FORCE_TOPICS.includes(t):!FORCE_TOPICS.includes(t));}
-function nextCar(){
-  const pool=QUICK.map((x,i)=>i).filter(i=>carMatch(QUICK[i][0]));let left=pool.filter(i=>!car.seen.has(i));if(!left.length){pool.forEach(i=>car.seen.delete(i));left=pool;}
-  let q=null;for(let k=0;k<400&&!q;k++){const c=buildQuestion('rapida');if(c&&left.includes(c.qi))q=c;}
-  if(!q)q=buildQuestion('rapida');car.q=q;car.answered=false;car.chosen=null;car.seen.add(q.qi);renderCar();
-  say(q.q+'. '+q.opts.map((o,j)=>'ABC'[j]+': '+o.t).join('. '));
+const TOPIC_LVL={fza:1,com:2,hoo:3,roz:4,new:5,din:6,grav:7};
+const CAR_TAGS={fallo:'Repaso de un fallo',sube:'Un paso más',nueva:'Nueva',repaso:'Para reforzar'};
+function topicOpen(t){return !TOPIC_LVL[t]||TOPIC_LVL[t]<=Math.max(5,state.level);}
+function carMatch(t){return car.filter==='all'||car.filter==='me'||(car.filter==='fue'?FORCE_TOPICS.includes(t):!FORCE_TOPICS.includes(t));}
+function quickFor(qi){for(let k=0;k<5000;k++){const q=buildQuestion('rapida');if(q&&q.qi===qi)return q;}return null;}
+function quickStats(){const m=new Map();for(const h of hist){if(h.k!=='rapida')continue;if(h.qi==null){const q=buildQuestion('rapida',h.s);h.qi=q?q.qi:-1;}if(h.qi<0)continue;const e=m.get(h.qi)||{n:0,ok:0,last:0,d:0};e.n++;if(h.o)e.ok++;e.last=h.o;e.d=h.d||0;m.set(h.qi,e);}return m;}
+function topicAcc(t){const x=state.topics[t];return x&&x.n?x.ok/x.n:0.5;}
+function wpick(arr,w){const tot=arr.reduce((a,b)=>a+w(b),0);let r=Math.random()*tot;for(const a of arr){r-=w(a);if(r<=0)return a;}return arr[arr.length-1];}
+const weakW=i=>1+2*(1-topicAcc(QUICK[i][0]));
+function pickForMe(){
+  const st=quickStats(),recent=new Set(car.recent),open=i=>topicOpen(QUICK[i][0])&&!recent.has(i);
+  const fails=[...st].filter(([i,e])=>!e.last&&open(i)).sort((a,b)=>a[1].d-b[1].d);
+  if(fails.length)return{qi:fails[0][0],tag:'fallo'};
+  const okT=new Set([...st].filter(([i,e])=>e.last).map(([i])=>QUICK[i][0]));
+  const idx=QUICK.map((_,i)=>i).filter(open);
+  const hard=idx.filter(i=>QUICK[i][5]===2&&!st.has(i));const hardUp=hard.filter(i=>okT.has(QUICK[i][0]));
+  if(hardUp.length)return{qi:wpick(hardUp,weakW),tag:'sube'};
+  const fresh=idx.filter(i=>!st.has(i)&&QUICK[i][5]!==2);
+  if(fresh.length)return{qi:wpick(fresh,weakW),tag:'nueva'};
+  if(hard.length)return{qi:wpick(hard,weakW),tag:'sube'};
+  const seen=[...st].filter(([i])=>open(i)).sort((a,b)=>(a[1].ok/a[1].n)-(b[1].ok/b[1].n)||a[1].d-b[1].d);
+  if(seen.length)return{qi:seen[0][0],tag:'repaso'};
+  return{qi:rnd(0,QUICK.length-1),tag:'nueva'};}
+function readQ(q){return q.q+'. '+q.opts.map((o,j)=>'ABC'[j]+': '+o.t).join('. ');}
+function nextCar(force){
+  let q=null,tag='';
+  if(car.filter==='me'){const p=pickForMe();q=quickFor(p.qi);tag=p.tag;}
+  else{const pool=QUICK.map((x,i)=>i).filter(i=>carMatch(QUICK[i][0]));let left=pool.filter(i=>!car.seen.has(i));
+    if(!left.length){if(!force){renderCarEnd(pool.length);return;}pool.forEach(i=>car.seen.delete(i));left=pool;}
+    q=quickFor(pick(left));}
+  if(!q)q=buildQuestion('rapida');car.q=q;car.tag=tag;car.answered=false;car.chosen=null;car.seen.add(q.qi);car.recent.push(q.qi);if(car.recent.length>6)car.recent.shift();
+  renderCar();say(readQ(q));
 }
+function setCarFilter(f){car.filter=f;document.querySelectorAll('[data-cf]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.cf===f?'true':'false'));nextCar();}
+function renderCarEnd(n){car.q=null;$('#carCard').innerHTML=`<div class="fb ok"><div class="h">¡Has hecho las ${n} preguntas de este bloque!</div><div>${car.n?`En esta sesión llevas ${car.ok} aciertos de ${car.n}.`:''}</div></div>
+  <p>Con <b>★ Para mí</b> la web sigue preguntando según cómo te ha ido: primero lo que has fallado y, de lo que aciertas, preguntas un paso más difíciles.</p>
+  <div class="row"><button class="btn carnext" id="carMe">★ Seguir con preguntas para mí</button><button class="btn ghost" id="carAgain">Otra vuelta a este bloque</button></div>`;carScore();say('Has hecho todas las preguntas de este bloque. Pulsa seguir con preguntas para mí.');}
 function carScore(){$('#carScore').innerHTML=car.n?`<span class="num">${car.ok}/${car.n}</span> aciertos${car.streak>1?` · racha <b class="num">${car.streak}</b>`:''}${car.best>2?` · mejor ${car.best}`:''}`:'';}
 function renderCar(){const q=car.q;if(!q)return;const ci=q.opts.findIndex(o=>o.ok);
-  $('#carCard').innerHTML=`<div class="qtopic">${TOPICS[q.topic]||''}</div>
+  let note='';if(car.filter==='me'){const st=quickStats();const pend=[...st].filter(([i,e])=>!e.last&&topicOpen(QUICK[i][0])).length;note=`<div class="store-note">${pend?`Fallos pendientes de repasar: <b>${pend}</b>`:'No tienes fallos pendientes: toca subir un poco el nivel.'}</div>`;}
+  $('#carCard').innerHTML=`${note}<div class="qtopic">${TOPICS[q.topic]||''}${car.tag?` · <span class="pill ${car.tag==='fallo'?'cur':'ok'}">${CAR_TAGS[car.tag]}</span>`:''}${QUICK[q.qi]&&QUICK[q.qi][5]===2&&!car.tag?' · <span class="pill ok">Nivel +</span>':''}</div>
     <div class="carq">${q.q}</div>
     <div class="copts">${q.opts.map((o,j)=>`<button class="opt copt ${car.answered?(j===ci?'right':j===car.chosen?'wrong':'dim'):''}" data-ci="${j}" ${car.answered?'disabled':''}><span class="l">${'ABC'[j]}</span><span class="t">${o.t}</span></button>`).join('')}</div>
     ${car.answered?`<div class="fb ${car.chosen===ci?'ok':'bad'}"><div class="h">${car.chosen===ci?'¡Correcto!':'No, es: '+q.opts[ci].t}</div><div>${q.steps[0][1]}</div></div>
     <button class="btn carnext" id="carNext">Siguiente pregunta →</button>`:''}`;
   carScore();if(car.answered)$('#carNext').focus();}
 function answerCar(i){if(car.answered)return;const q=car.q,ok=!!q.opts[i].ok;car.answered=true;car.chosen=i;car.n++;if(ok){car.ok++;car.streak++;car.best=Math.max(car.best,car.streak);}else car.streak=0;
-  const rec={i:newId(),d:Date.now(),k:'rapida',s:q.seed,t:q.topic,o:ok?1:0,c:i,x:'c',l:0,q:shortText(q.q)};if(!FORCE_TOPICS.includes(q.topic))rec.r=1;
+  const rec={i:newId(),d:Date.now(),k:'rapida',s:q.seed,qi:q.qi,t:q.topic,o:ok?1:0,c:i,x:'c',l:0,q:shortText(q.q)};if(!FORCE_TOPICS.includes(q.topic))rec.r=1;
   hist.push(rec);const tp=state.topics[q.topic]||(state.topics[q.topic]={ok:0,n:0});tp.n++;if(ok)tp.ok++;state.answered++;if(ok)state.correct++;save();
   renderCar();const ci=q.opts.findIndex(o=>o.ok);say((ok?'¡Correcto! ':'No. Es la '+'ABC'[ci]+': '+q.opts[ci].t+'. ')+q.steps[0][1]);}
 function initCar(){
@@ -2048,8 +2118,8 @@ function initCar(){
   $('#carVoice').onchange=e=>{car.voice=e.target.checked;try{localStorage.setItem('fisica-pista-voz',car.voice?'1':'0');}catch(_){}
     if(car.voice&&car.q)say(car.answered?car.q.steps[0][1]:car.q.q+'. '+car.q.opts.map((o,j)=>'ABC'[j]+': '+o.t).join('. '));else if(canSpeak)speechSynthesis.cancel();};
   try{car.voice=localStorage.getItem('fisica-pista-voz')==='1'&&canSpeak;}catch(_){}$('#carVoice').checked=car.voice;
-  document.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{car.filter=b.dataset.cf;document.querySelectorAll('[data-cf]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));nextCar();});
-  $('#carCard').addEventListener('click',e=>{const b=e.target.closest('[data-ci]');if(b){answerCar(+b.dataset.ci);return;}if(e.target.closest('#carNext'))nextCar();});
+  document.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>setCarFilter(b.dataset.cf));
+  $('#carCard').addEventListener('click',e=>{const b=e.target.closest('[data-ci]');if(b){answerCar(+b.dataset.ci);return;}if(e.target.closest('#carNext'))nextCar();else if(e.target.closest('#carMe'))setCarFilter('me');else if(e.target.closest('#carAgain'))nextCar(true);});
   $('#carRepeat').onclick=()=>{if(car.q){const v=car.voice;car.voice=true;say(car.answered?car.q.steps[0][1]:car.q.q+'. '+car.q.opts.map((o,j)=>'ABC'[j]+': '+o.t).join('. '));car.voice=v;}};
   if(!canSpeak)$('#carRepeat').hidden=true;
 }
