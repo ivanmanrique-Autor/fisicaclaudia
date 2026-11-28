@@ -257,6 +257,15 @@ select{font:inherit;padding:6px 10px;border-radius:8px;border:1.5px solid var(--
 textarea{font:inherit;font-family:var(--f-mono);font-size:.85rem;width:100%;padding:8px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);resize:vertical}
 main{padding-bottom:96px}
 @media print{header.top,.fab,.resume,.formActions,#formMsg,.drawer,.drawer-bg,#v-form .lead{display:none!important}body{background:#fff;color:#000}main{padding:0}.fgroup{break-inside:avoid;border-color:#ccc}.fgrid{grid-template-columns:1fr 1fr}}
+/* En el coche */
+.carcard{display:grid;gap:16px}
+.carq{font-size:clamp(1.35rem,4.8vw,1.75rem);font-weight:600;line-height:1.3;text-wrap:balance}
+.copts{display:grid;gap:10px}
+.copt{min-height:64px;font-size:1.15rem;align-items:center;padding:14px 16px}
+.carnext{justify-self:start;font-size:1.1rem;padding:14px 22px}
+.carscore{font-size:1rem;color:var(--muted)}
+.carscore .num{font-family:var(--f-mono);font-weight:600;color:var(--ink);font-size:1.25rem}
+@media (max-width:640px){.carnext{justify-self:stretch;justify-content:center}}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 </style>
 
@@ -277,6 +286,7 @@ main{padding-bottom:96px}
     <div class="brand"><span class="lanes" aria-hidden="true"><i></i><i></i><i></i></span>Física en la Pista</div>
     <nav class="tabs" aria-label="Secciones">
       <button data-v="inicio">Inicio</button>
+      <button data-v="coche">En el coche</button>
       <button data-v="teoria">Teoría</button>
       <button data-v="form">Formulario</button>
       <button data-v="lab">Laboratorio</button>
@@ -603,6 +613,23 @@ main{padding-bottom:96px}
     <p class="lead" style="font-size:.95rem">Borra todos los tests y vuelve al nivel 1.</p>
     <div class="confirm" id="resetBox"><button class="btn ghost small" id="resetAsk">Borrar progreso</button></div>
   </div>
+</section>
+
+<!-- ============ EN EL COCHE ============ -->
+<section id="v-coche" class="view" hidden>
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div><div class="eyebrow">Sin papel y sin cuentas</div><h2>En el coche</h2></div>
+    <div class="carscore" id="carScore" aria-live="polite"></div>
+  </div>
+  <p class="lead">Preguntas rápidas para repasar fórmulas, unidades y cómo enfocar un problema. No hay que calcular nada: se contestan de cabeza desde el móvil. Todas quedan en el historial.</p>
+  <div class="hfilters">
+    <button class="btn ghost small" data-cf="all" aria-pressed="true">Todo</button>
+    <button class="btn ghost small" data-cf="fue" aria-pressed="false">Fuerzas</button>
+    <button class="btn ghost small" data-cf="cin" aria-pressed="false">MRU y MRUA</button>
+    <label class="chk" id="carVoiceWrap" for="carVoice"><input type="checkbox" id="carVoice"> Leer en voz alta</label>
+    <button class="btn ghost small" id="carRepeat">🔊 Repetir</button>
+  </div>
+  <div class="card carcard" id="carCard"></div>
 </section>
 
 <!-- ============ FORMULARIO ============ -->
@@ -1525,10 +1552,10 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('online',()=>sbSync({force:true}));
 
 /* ================= navegación ================= */
-const VIEWS=['inicio','teoria','form','lab','test','repaso','stats','hist'];
+const VIEWS=['inicio','teoria','form','lab','test','coche','repaso','stats','hist'];
 const scrollMem={};
 function show(v){if(!VIEWS.includes(v))v='inicio';const cur=VIEWS.find(x=>!$('#v-'+x).hidden);if(cur)scrollMem[cur]=window.scrollY;VIEWS.forEach(x=>{$('#v-'+x).hidden=x!==v;});document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
-  if(v==='test'&&!quiz)renderTestHome();if(v==='stats')renderStats();if(v==='inicio')renderHome();if(v==='lab')flabDraw();if(v==='hist')renderHist();if(v==='repaso'){labDraw(labT);renderRepNote();}
+  if(v==='test'&&!quiz)renderTestHome();if(v==='stats')renderStats();if(v==='inicio')renderHome();if(v==='lab')flabDraw();if(v==='hist')renderHist();if(v==='coche'&&!car.q)nextCar();if(v==='repaso'){labDraw(labT);renderRepNote();}
   if(location.hash!=='#'+v){try{history.replaceState(null,'','#'+v);}catch(e){location.hash=v;}}window.scrollTo(0,v==='test'&&quiz?(scrollMem.test||0):0);updateFab();}
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)show(g.dataset.go);});
@@ -1564,7 +1591,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-start]');i
 let quiz=null;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function buildQuestion(key,seed){if(!GEN[key])return null;const s0=seed!=null?seed:Math.floor(Math.random()*2147483000);
-  for(let i=0;i<5;i++){rng=mulberry32(s0+i);try{const q=GEN[key].fn();q.key=key;q.topic=GEN[key].topic;q.seed=s0+i;return q;}catch(e){console.error(key,e);}finally{rng=Math.random;}}return null;}
+  for(let i=0;i<5;i++){rng=mulberry32(s0+i);try{const q=GEN[key].fn();q.key=key;q.topic=q.topic||GEN[key].topic;q.seed=s0+i;return q;}catch(e){console.error(key,e);}finally{rng=Math.random;}}return null;}
 function newId(){return Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);}
 function shortText(html){const tmp=document.createElement('div');tmp.innerHTML=html;tmp.querySelectorAll('table,.tbl-wrap,svg').forEach(x=>x.remove());let s=tmp.textContent.trim().replace(/\s+/g,' ');return s.length>170?s.slice(0,167)+'…':s;}
 function unlocked(n){return n<=5||n<=state.level;}
@@ -1591,6 +1618,7 @@ const TOPIC_LADDER={
 CIN_LEVELS.slice(0,8).forEach(l=>l.pool.forEach(k=>{const t=GEN[k].topic;const L=TOPIC_LADDER[t]||(TOPIC_LADDER[t]=[]);if(!L.includes(k))L.push(k);}));
 function chainLast(root){const ch=hist.filter(h=>h.p===root.i);return ch.length?ch[ch.length-1]:root;}
 function refPlan(root,dry){const last=chainLast(root);const lad=TOPIC_LADDER[last.t]||[];
+  if(last.k==='rapida'&&lad.length){const h=Math.max(1,Math.ceil(lad.length/2));return{key:dry?null:pick(last.o?lad.slice(h-1):lad.slice(0,h)),kind:last.o?'dificil':'parecido'};}
   if(!last.k||!GEN[last.k]){const half=lad.slice(0,Math.max(1,Math.ceil(lad.length/2)));return{key:dry?null:pick(half),kind:'parecido'};}
   if(!last.o)return{key:last.k,kind:'parecido'};
   const i=lad.indexOf(last.k);if(i>=0&&i<lad.length-1)return{key:lad[i+1],kind:'dificil'};return{key:last.k,kind:'tope'};}
@@ -1707,7 +1735,7 @@ function initBackup(){
 /* ---- historial ---- */
 let histFilter='all',histTopic='',histShow=40;
 function fmtDate(d){if(!d)return'antes';const x=new Date(d);return x.toLocaleDateString('es-ES',{day:'2-digit',month:'short'})+' '+x.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
-function originLabel(h){if(h.x==='a')return'Anterior'+(h.lb?' · '+h.lb:'');if(h.x==='r')return'Refuerzo';if(h.x==='e')return h.r?'Extra · repaso MRU·MRUA':'Extra · nivel '+h.l;return h.r?(h.l?'Test nivel '+h.l+' · repaso':'Test de repaso MRU·MRUA'):'Test · nivel '+h.l;}
+function originLabel(h){if(h.x==='c')return'En el coche';if(h.x==='a')return'Anterior'+(h.lb?' · '+h.lb:'');if(h.x==='r')return'Refuerzo';if(h.x==='e')return h.r?'Extra · repaso MRU·MRUA':'Extra · nivel '+h.l;return h.r?(h.l?'Test nivel '+h.l+' · repaso':'Test de repaso MRU·MRUA'):'Test · nivel '+h.l;}
 function renderHist(){
   const sel=$('#histTopic');const used=[...new Set(hist.map(h=>h.t))].filter(t=>TOPICS[t]);
   sel.innerHTML='<option value="">Todos los temas</option>'+used.map(t=>`<option value="${t}" ${t===histTopic?'selected':''}>${TOPICS[t]}${isCin(t)?' (repaso)':''}</option>`).join('');
@@ -1905,13 +1933,134 @@ function flabInit(){
 }
 function flabDraw(){compDraw();sledDraw(sledT);}
 
+
+/* ================= en el coche: preguntas rápidas ================= */
+const QUICK=[
+['fza','¿En qué unidad se mide la fuerza?',['Newton (N)','Kilogramo (kg)','Julio (J)'],0,'La fuerza se mide en newtons. El kilogramo es de la masa.'],
+['fza','¿Y el peso?',['En newtons, porque es una fuerza','En kilogramos','En m/s²'],0,'El peso es una fuerza: va en N. “Peso 60 kilos” es la masa.'],
+['fza','¿Qué fórmula da el peso?',['P = m·g','P = m·a','P = k·Δx'],0,'Peso = masa · gravedad.'],
+['fza','Una astronauta va a la Luna. ¿Qué le pasa a su masa?',['No cambia','Disminuye','Aumenta'],0,'La masa es la cantidad de materia: no depende del lugar.'],
+['fza','¿Y a su peso en la Luna?',['Disminuye','No cambia','Aumenta'],0,'El peso depende de g, y en la Luna g es menor.'],
+['fza','¿Qué 4 elementos tiene una fuerza?',['Módulo, dirección, sentido y punto de aplicación','Masa, velocidad, tiempo y distancia','Módulo y unidad'],0,'Es un vector: se dibuja con una flecha.'],
+['fza','Si la fuerza resultante es 0, ¿qué puede hacer el cuerpo?',['Estar quieto o moverse en MRU','Solo estar quieto','Acelerar'],0,'Resultante 0 → a = 0 → reposo o velocidad constante.'],
+['fza','¿Con qué instrumento se miden las fuerzas?',['Dinamómetro','Cronómetro','Termómetro'],0,'El dinamómetro lleva un muelle: usa la ley de Hooke.'],
+['com','Dos fuerzas en la misma dirección y el mismo sentido: ¿cómo se combinan?',['Se suman','Se restan','Con Pitágoras'],0,'Mismo sentido → R = F₁ + F₂.'],
+['com','Dos fuerzas en la misma dirección y sentidos contrarios: ¿cómo se combinan?',['Se restan y gana el sentido de la mayor','Se suman','Con Pitágoras'],0,'R = mayor − menor, en el sentido de la mayor.'],
+['com','Dos fuerzas perpendiculares: ¿qué usas?',['Pitágoras: R = √(F₁² + F₂²)','La suma directa','La resta'],0,'Forman los catetos de un triángulo rectángulo; la resultante es la hipotenusa.'],
+['com','Muchas fuerzas horizontales y verticales a la vez: ¿cómo empiezas?',['Sumo por separado cada eje, con signos, y luego Pitágoras','Sumo todos los módulos','Me quedo con la mayor'],0,'Primero Rₓ y R_y; después R = √(Rₓ² + R_y²).'],
+['com','¿Cómo es la fuerza equilibrante?',['Igual a la resultante pero en sentido contrario','El doble de la resultante','Igual a la resultante y en su mismo sentido'],0,'Anula la resultante: el total queda en 0.'],
+['com','¿Cuándo es máxima la resultante de dos fuerzas?',['Cuando van en el mismo sentido','Cuando son perpendiculares','Cuando van en sentidos contrarios'],0,'Ahí se suman enteras. En sentidos contrarios es mínima.'],
+['hoo','¿Cuál es la ley de Hooke?',['F = k·Δx','F = m·a','F = μ·N'],0,'La fuerza es proporcional al alargamiento.'],
+['hoo','¿En qué unidad va la constante k de un muelle?',['N/m','N·m','m/N'],0,'k = F / Δx: newtons entre metros.'],
+['hoo','El alargamiento te lo dan en cm. ¿Qué haces antes de usar Hooke?',['Lo paso a metros (÷ 100)','Lo dejo en cm','Lo multiplico por 100'],0,'Con k en N/m, Δx tiene que ir en metros.'],
+['hoo','Si tiras de un muelle con el doble de fuerza, ¿cuánto se alarga?',['El doble','La mitad','Lo mismo'],0,'Fuerza y alargamiento son directamente proporcionales.'],
+['hoo','Cuelgas una masa de un muelle. ¿Qué fuerza lo estira?',['El peso de la masa, m·g','La masa en kg','La normal'],0,'En F = k·Δx, F es el peso: m·g.'],
+['hoo','¿Qué es Δx en la ley de Hooke?',['Lo que se alarga: longitud final menos inicial','La longitud final','La longitud inicial'],0,'Δx = L − L₀.'],
+['hoo','En una gráfica F–Δx de un muelle, la pendiente es…',['La constante k','La masa','La aceleración'],0,'Es una recta que pasa por el origen: F = k·Δx.'],
+['roz','¿Cuál es la fórmula del rozamiento?',['F_r = μ·N','F_r = m·a','F_r = k·Δx'],0,'Coeficiente de rozamiento por normal.'],
+['roz','En un suelo horizontal, ¿cuánto vale la normal?',['Lo mismo que el peso: m·g','Cero','Lo mismo que la fuerza con que tiras'],0,'El suelo compensa el peso.'],
+['roz','Te piden el rozamiento de un trineo en horizontal. ¿Qué necesitas calcular primero?',['La normal, N = m·g','La aceleración','La velocidad'],0,'F_r = μ·N, y en horizontal N = m·g.'],
+['roz','¿Hacia dónde va el rozamiento?',['En contra del movimiento','A favor del movimiento','Hacia abajo'],0,'Es paralelo al suelo y se opone al deslizamiento.'],
+['roz','¿Qué unidades tiene el coeficiente μ?',['Ninguna','Newtons','Kilogramos'],0,'Es newtons entre newtons.'],
+['roz','¿Qué cuesta más: arrancar un trineo parado o mantenerlo en marcha?',['Arrancarlo','Mantenerlo en marcha','Lo mismo'],0,'El rozamiento estático máximo es mayor que el dinámico.'],
+['roz','Si tiras con menos fuerza que el rozamiento máximo, ¿qué pasa?',['No se mueve: el rozamiento iguala tu fuerza','Se mueve despacio','Se mueve hacia atrás'],0,'Resultante 0: sigue en reposo.'],
+['roz','¿Para qué llevan clavos las zapatillas de velocidad?',['Para aumentar el rozamiento','Para quitar el rozamiento','Para pesar más'],0,'Más rozamiento = más agarre para empujar sin resbalar.'],
+['new','¿Cuál es la segunda ley de Newton?',['F = m·a','F = k·Δx','P = m·g'],0,'Fuerza resultante = masa · aceleración.'],
+['new','En F = m·a, ¿qué es F?',['La fuerza resultante','La fuerza mayor','El peso'],0,'Si hay rozamiento, primero hay que restar: F − F_r.'],
+['new','1 newton equivale a…',['1 kg·m/s²','1 kg·m/s','1 kg/s²'],0,'Sale de F = m·a.'],
+['new','Misma fuerza sobre el doble de masa: ¿la aceleración?',['La mitad','El doble','Igual'],0,'a = F / m: son inversamente proporcionales.'],
+['new','Te dan masa y aceleración y te piden la fuerza. ¿Qué usas?',['F = m·a','F = μ·N','F = k·Δx'],0,'Es la segunda ley de Newton directa.'],
+['new','Te dan la fuerza resultante y la masa y piden la aceleración. ¿Cómo despejas?',['a = F / m','a = F · m','a = m / F'],0,'La masa está multiplicando: pasa dividiendo.'],
+['din','Un velocista pasa de 0 a 10 m/s en 2 s y te piden la fuerza. ¿Qué haces primero?',['Calcular la aceleración con el MRUA','Multiplicar masa por velocidad','Calcular el peso'],0,'Primero a = (v − v₀)/t; luego F = m·a.'],
+['din','Un trineo con fuerza y rozamiento: piden su velocidad a los 4 s. ¿En qué orden?',['Fuerzas → aceleración → MRUA','MRUA → fuerzas','Solo MRU'],0,'Resultante, a = F/m, y luego v = v₀ + a·t.'],
+['din','Algo frena solo por el rozamiento. ¿Cuánto vale su aceleración?',['a = −μ·g','a = μ','a = −9,8 m/s²'],0,'F_r = μ·m·g y a = −F_r/m: la masa se simplifica.'],
+['din','La aceleración es el puente entre…',['Las fuerzas y el movimiento','La masa y el peso','La distancia y el tiempo'],0,'F = m·a por un lado y el MRUA por el otro.'],
+['grav','¿Cuál es la ley de gravitación universal?',['F = G·M·m / d²','F = m·g·d','F = G·M·m · d²'],0,'Proporcional a las masas e inversa al cuadrado de la distancia.'],
+['grav','En la gravitación, ¿qué es d?',['La distancia entre los centros','La altura sobre el suelo','El radio'],0,'Para algo a una altura h: d = R + h.'],
+['grav','Un satélite está a una altura h. ¿Qué distancia usas en la fórmula?',['R + h, todo en metros','Solo h','Solo R'],0,'La distancia se mide desde el centro de la Tierra.'],
+['grav','Si la distancia se duplica, ¿qué pasa con la fuerza gravitatoria?',['Se divide entre 4','Se divide entre 2','Se duplica'],0,'Va con 1/d²: es la ley del inverso del cuadrado.'],
+['grav','¿Qué fórmula da la gravedad a una distancia d del centro?',['g = G·M / d²','g = G·M·m / d²','g = M / d'],0,'Sale de igualar m·g con G·M·m/d².'],
+['grav','¿En qué unidad va la constante G?',['N·m²/kg²','N/m','m/s²'],0,'Así F sale en newtons.'],
+['grav','En la Estación Espacial, ¿hay gravedad?',['Sí, casi tanta como en la superficie','No, es cero','Solo dentro de la nave'],0,'Flotan porque están cayendo todo el rato alrededor de la Tierra.'],
+['uni','¿Cómo pasas de km/h a m/s?',['Divido entre 3,6','Multiplico por 3,6','Divido entre 60'],0,'1 km/h = 1000 m / 3600 s.'],
+['uni','¿Y de m/s a km/h?',['Multiplico por 3,6','Divido entre 3,6','Multiplico por 1000'],0,'Al pasar a km/h el número se hace más grande.'],
+['uni','¿Unidad de la aceleración?',['m/s²','m/s','N'],0,'Cuánto cambia la velocidad (m/s) cada segundo.'],
+['uni','¿Unidad de la velocidad en el Sistema Internacional?',['m/s','km/h','m/s²'],0,'km/h se usa en la calle, pero en las fórmulas va m/s.'],
+['uni','Te dan una altura en km para un problema de gravitación. ¿Qué haces?',['La paso a metros (× 1000)','La dejo en km','La divido entre 1000'],0,'G va en unidades del SI: todo en metros.'],
+['mru','¿Cuál es la fórmula de la posición en el MRU?',['x = x₀ + v·t','x = x₀ + v₀·t + ½·a·t²','v = v₀ + a·t'],0,'Velocidad constante: no hay término de aceleración.'],
+['mrua','¿Cuál es la fórmula de la velocidad en el MRUA?',['v = v₀ + a·t','x = x₀ + v·t','v = a / t'],0,'La velocidad cambia a·t respecto a la inicial.'],
+['mrua','¿Cuál es la fórmula de la posición en el MRUA?',['x = x₀ + v₀·t + ½·a·t²','x = x₀ + v·t','x = ½·v·t²'],0,'Ojo con el ½ y con el t².'],
+['mrua','¿Cómo se define la aceleración?',['a = (v − v₀) / t','a = x / t','a = v · t'],0,'Cambio de velocidad entre tiempo.'],
+['mrua','a = 3 m/s² quiere decir…',['Que la velocidad aumenta 3 m/s cada segundo','Que recorre 3 m cada segundo','Que va a 3 m/s'],0,'La aceleración es cuánto cambia la velocidad cada segundo.'],
+['con','Aceleración igual a 0 significa…',['Velocidad constante','Que está parado','Que frena'],0,'a = 0 → MRU. Puede ir rápido.'],
+['con','Das vueltas completas a una pista y acabas donde empezaste. ¿Desplazamiento?',['Cero','La distancia recorrida','Una vuelta'],0,'Solo compara el punto final con el inicial.'],
+['fre','“Parte del reposo” significa…',['v₀ = 0','a = 0','x₀ = 0'],0,'Velocidad inicial cero.'],
+['fre','“Se detiene” significa…',['v = 0 al final','a = 0','x = 0'],0,'Velocidad final cero: úsala en v = v₀ + a·t.'],
+['fre','“Llega al punto más alto” significa…',['v = 0 en ese instante','a = 0','y = 0'],0,'Ni sube ni baja.'],
+['fre','Después de pararse, ¿qué velocidad tiene un atleta que frenaba?',['0: se queda quieto','La que dé la fórmula, aunque sea negativa','La inicial'],0,'La fórmula de la frenada solo vale hasta v = 0.'],
+['enc','“Se encuentran” o “lo alcanza” significa…',['x_A = x_B','v_A = v_B','t = 0'],0,'Están en la misma posición: igualas las ecuaciones.'],
+['sig','Dos corredores van uno hacia el otro. El que corre hacia el origen lleva…',['Velocidad negativa','Velocidad positiva','Velocidad cero'],0,'Si no, las ecuaciones describirían a dos que van en el mismo sentido.'],
+['sig','Corre en sentido positivo y frena. ¿Signo de la aceleración?',['Negativo','Positivo','Cero'],0,'Frenar = a con signo contrario a v.'],
+['sig','Corre en sentido negativo y frena. ¿Signo de la aceleración?',['Positivo','Negativo','Cero'],0,'Frenar no siempre es a negativa: es signo contrario a v.'],
+['sig','¿Qué es lo primero en cualquier problema de movimiento?',['Dibujar el eje: origen y sentido positivo','Buscar la fórmula más larga','Calcular el tiempo'],0,'Todos los signos dependen de ese eje.'],
+['seg','En una ecuación de 2.º grado sale un tiempo negativo. ¿Qué haces?',['Lo descarto','Le cambio el signo','Me quedo con ese'],0,'Sería antes de empezar el movimiento.'],
+['seg','Al resolver sale la raíz de un número negativo. ¿Qué significa?',['Que nunca llega a esa posición','Que llega en t = 0','Que hay que cambiar el signo'],0,'No hay ningún instante que cumpla la ecuación.'],
+['seg','Un balón lanzado hacia arriba da dos tiempos positivos para una altura. ¿Por qué?',['Pasa por ella subiendo y otra vez bajando','Uno está mal','Hay dos balones'],0,'Las dos soluciones valen.'],
+['seg','¿Cuál es la fórmula para A·t² + B·t + C = 0?',['t = (−B ± √(B² − 4·A·C)) / (2·A)','t = −B / A','t = √(C / A)'],0,'La del ±: casi siempre salen dos soluciones.'],
+['cai','En caída libre, con el eje hacia arriba, ¿cuánto vale a?',['−9,8 m/s²','+9,8 m/s²','0'],0,'La gravedad apunta hacia abajo, al subir y al bajar.'],
+['cai','En el punto más alto de un lanzamiento vertical…',['v = 0 pero a sigue siendo −9,8 m/s²','v = 0 y a = 0','a = 0'],0,'Si a fuera 0, se quedaría flotando arriba.'],
+['cai','“Se deja caer” significa…',['v₀ = 0 y a = −9,8 m/s²','v = 0 y a = 0','v₀ = 9,8'],0,'Sin velocidad inicial, solo la gravedad.'],
+['gra','En una gráfica posición–tiempo, la pendiente es…',['La velocidad','La aceleración','La distancia'],0,'Δx / Δt.'],
+['gra','En una gráfica velocidad–tiempo, la pendiente es…',['La aceleración','La velocidad','La posición'],0,'Δv / Δt.'],
+['gra','En una gráfica v–t, el área bajo la línea es…',['El desplazamiento','La aceleración','La masa'],0,'Velocidad por tiempo.'],
+['gra','En v–t, una recta horizontal indica…',['MRU','MRUA','Que está parado'],0,'La velocidad no cambia. Parado sería la recta en v = 0.'],
+['gra','En x–t, una parábola indica…',['MRUA','MRU','Reposo'],0,'Por el término ½·a·t².']
+];
+function quickQ(i){const [t,q,o,ci,e]=QUICK[i];return{topic:t,qi:i,q,opts:txtOpts(o.map((x,j)=>({t:x,ok:j===ci,why:j===ci?'':e}))),steps:[['Explicación',e]]};}
+GEN.rapida={topic:'fza',fn(){return quickQ(rnd(0,QUICK.length-1));}};
+const car={filter:'all',voice:false,seen:new Set(),n:0,ok:0,streak:0,best:0,q:null,answered:false,chosen:null};
+const canSpeak=typeof window.speechSynthesis!=='undefined'&&typeof window.SpeechSynthesisUtterance!=='undefined';
+function speakText(t){return plainQ(t).replace(/m\/s²/g,' metros por segundo al cuadrado').replace(/km\/h/g,' kilómetros por hora').replace(/m\/s/g,' metros por segundo').replace(/N\/m/g,' newtons por metro')
+  .replace(/(\d)\s?N\b/g,'$1 newtons').replace(/(\d)\s?kg\b/g,'$1 kilos').replace(/(\d)\s?cm\b/g,'$1 centímetros').replace(/(\d)\s?km\b/g,'$1 kilómetros').replace(/(\d)\s?m\b/g,'$1 metros').replace(/(\d)\s?s\b/g,'$1 segundos')
+  .replace(/·/g,' por ').replace(/²/g,' al cuadrado').replace(/√/g,'raíz de ').replace(/−/g,' menos ').replace(/Δx/g,'incremento de x').replace(/μ/g,'mu').replace(/v₀/g,'v sub cero').replace(/F_r/g,'fuerza de rozamiento');}
+function say(t){if(!car.voice||!canSpeak)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(speakText(t));u.lang='es-ES';u.rate=1;speechSynthesis.speak(u);}catch(e){}}
+function carMatch(t){return car.filter==='all'||(car.filter==='fue'?FORCE_TOPICS.includes(t):!FORCE_TOPICS.includes(t));}
+function nextCar(){
+  const pool=QUICK.map((x,i)=>i).filter(i=>carMatch(QUICK[i][0]));let left=pool.filter(i=>!car.seen.has(i));if(!left.length){pool.forEach(i=>car.seen.delete(i));left=pool;}
+  let q=null;for(let k=0;k<400&&!q;k++){const c=buildQuestion('rapida');if(c&&left.includes(c.qi))q=c;}
+  if(!q)q=buildQuestion('rapida');car.q=q;car.answered=false;car.chosen=null;car.seen.add(q.qi);renderCar();
+  say(q.q+'. '+q.opts.map((o,j)=>'ABC'[j]+': '+o.t).join('. '));
+}
+function carScore(){$('#carScore').innerHTML=car.n?`<span class="num">${car.ok}/${car.n}</span> aciertos${car.streak>1?` · racha <b class="num">${car.streak}</b>`:''}${car.best>2?` · mejor ${car.best}`:''}`:'';}
+function renderCar(){const q=car.q;if(!q)return;const ci=q.opts.findIndex(o=>o.ok);
+  $('#carCard').innerHTML=`<div class="qtopic">${TOPICS[q.topic]||''}</div>
+    <div class="carq">${q.q}</div>
+    <div class="copts">${q.opts.map((o,j)=>`<button class="opt copt ${car.answered?(j===ci?'right':j===car.chosen?'wrong':'dim'):''}" data-ci="${j}" ${car.answered?'disabled':''}><span class="l">${'ABC'[j]}</span><span class="t">${o.t}</span></button>`).join('')}</div>
+    ${car.answered?`<div class="fb ${car.chosen===ci?'ok':'bad'}"><div class="h">${car.chosen===ci?'¡Correcto!':'No, es: '+q.opts[ci].t}</div><div>${q.steps[0][1]}</div></div>
+    <button class="btn carnext" id="carNext">Siguiente pregunta →</button>`:''}`;
+  carScore();if(car.answered)$('#carNext').focus();}
+function answerCar(i){if(car.answered)return;const q=car.q,ok=!!q.opts[i].ok;car.answered=true;car.chosen=i;car.n++;if(ok){car.ok++;car.streak++;car.best=Math.max(car.best,car.streak);}else car.streak=0;
+  const rec={i:newId(),d:Date.now(),k:'rapida',s:q.seed,t:q.topic,o:ok?1:0,c:i,x:'c',l:0,q:shortText(q.q)};if(!FORCE_TOPICS.includes(q.topic))rec.r=1;
+  hist.push(rec);const tp=state.topics[q.topic]||(state.topics[q.topic]={ok:0,n:0});tp.n++;if(ok)tp.ok++;state.answered++;if(ok)state.correct++;save();
+  renderCar();const ci=q.opts.findIndex(o=>o.ok);say((ok?'¡Correcto! ':'No. Es la '+'ABC'[ci]+': '+q.opts[ci].t+'. ')+q.steps[0][1]);}
+function initCar(){
+  if(!canSpeak)$('#carVoiceWrap').hidden=true;
+  $('#carVoice').onchange=e=>{car.voice=e.target.checked;try{localStorage.setItem('fisica-pista-voz',car.voice?'1':'0');}catch(_){}
+    if(car.voice&&car.q)say(car.answered?car.q.steps[0][1]:car.q.q+'. '+car.q.opts.map((o,j)=>'ABC'[j]+': '+o.t).join('. '));else if(canSpeak)speechSynthesis.cancel();};
+  try{car.voice=localStorage.getItem('fisica-pista-voz')==='1'&&canSpeak;}catch(_){}$('#carVoice').checked=car.voice;
+  document.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{car.filter=b.dataset.cf;document.querySelectorAll('[data-cf]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));nextCar();});
+  $('#carCard').addEventListener('click',e=>{const b=e.target.closest('[data-ci]');if(b){answerCar(+b.dataset.ci);return;}if(e.target.closest('#carNext'))nextCar();});
+  $('#carRepeat').onclick=()=>{if(car.q){const v=car.voice;car.voice=true;say(car.answered?car.q.steps[0][1]:car.q.q+'. '+car.q.opts.map((o,j)=>'ABC'[j]+': '+o.t).join('. '));car.voice=v;}};
+  if(!canSpeak)$('#carRepeat').hidden=true;
+}
+
 /* ================= arranque ================= */
 function renderAll(){renderHome();if(!$('#v-hist').hidden)renderHist();if(!$('#v-stats').hidden)renderStats();if(!$('#v-test').hidden&&!quiz)renderTestHome();}
 renderTheoryFigs();labInit();flabInit();
 $('#drawerBody').innerHTML=formulasHTML();$('#formBody').innerHTML=formulasHTML();
 $('#fabForm').onclick=openDrawer;$('#drawerBack').onclick=closeDrawer;$('#drawerBg').onclick=closeDrawer;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#formDrawer').hidden)closeDrawer();});
-$('#resumeBtn').onclick=()=>show('test');initBackup();
+$('#resumeBtn').onclick=()=>show('test');initBackup();initCar();
 $('#formPdf').onclick=downloadForm;if(window.self===window.top){$('#formPrint').hidden=false;$('#formPrint').onclick=()=>window.print();}
 const restored=restoreQuiz();const h0=location.hash.slice(1);
 show(VIEWS.includes(h0)&&(h0!=='test'||restored)?h0:'inicio');
@@ -1920,9 +2069,9 @@ sbSync({force:true});
 
 /* autocomprobación (solo para pruebas) */
 window.__selftest=function(N=150){const errs=[];for(const k in GEN){for(let i=0;i<N;i++){let q;try{q=GEN[k].fn();}catch(e){errs.push(k+': '+e.message);break;}
-  if(!q.opts||q.opts.length!==4){errs.push(k+': opciones='+(q.opts&&q.opts.length));break;}
+  if(!q.opts||q.opts.length<3){errs.push(k+': opciones='+(q.opts&&q.opts.length));break;}
   if(q.opts.filter(o=>o.ok).length!==1){errs.push(k+': correctas='+q.opts.filter(o=>o.ok).length);break;}
-  const ts=q.opts.map(o=>o.t);if(new Set(ts).size!==4){errs.push(k+': duplicadas '+ts.join(' | '));break;}
+  const ts=q.opts.map(o=>o.t);if(new Set(ts).size!==ts.length){errs.push(k+': duplicadas '+ts.join(' | '));break;}
   const all=JSON.stringify(q.opts)+q.q+JSON.stringify(q.steps);if(/NaN|undefined|Infinity|—/.test(all)){errs.push(k+': NaN/undefined');break;}
   if(q.opts.some(o=>!o.ok&&!o.why)){errs.push(k+': falta why');break;}}}return errs;};
 </script>
