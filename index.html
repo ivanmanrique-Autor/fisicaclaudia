@@ -1461,7 +1461,7 @@ function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(state));}catch(e
 let saving=Promise.resolve();
 function saveCloud(all){if(!dbRef)return;const data=JSON.parse(JSON.stringify(state));data.histLen=hist.length;const n=Math.ceil(hist.length/CH);const chunks=[];for(let c=all?0:Math.max(0,n-1);c<n;c++)chunks.push([c,JSON.parse(JSON.stringify(hist.slice(c*CH,(c+1)*CH)))]);
   saving=saving.then(async()=>{for(const [c,arr] of chunks)await dbCol.doc('hist_'+c).set({items:arr});await dbRef.set(data);}).catch(()=>{});}
-function save(){saveLocal();saveCloud(false);}
+function save(){saveLocal();saveCloud(false);sbSchedule();}
 async function initCloud(tries=0){
   if(!(window.claude&&window.claude.use)){if(tries<6)setTimeout(()=>initCloud(tries+1),400);return;}
   let timedOut=false;const timer=setTimeout(()=>{timedOut=true;},10000);
@@ -1483,6 +1483,46 @@ async function initCloud(tries=0){
     renderAll();
   }catch(e){clearTimeout(timer);}
 }
+
+
+/* ================= sincronización online (Supabase) ================= */
+const SB_URL='https://ubwlovnhpbclgsrjgtqn.supabase.co',SB_KEY='sb_publishable_Zt_i8gmfUpMdLTfZ4Ybe9g_zsO-xew-',LSC='fisica-pista-codigo';
+(function(){const m=location.hash.match(/^#c=([a-z0-9]{8,64})$/i);if(m){try{localStorage.setItem(LSC,m[1]);}catch(e){}try{history.replaceState(null,'','#inicio');}catch(e){location.hash='inicio';}}})();
+let sbCode=null;try{sbCode=localStorage.getItem(LSC);}catch(e){}
+const sbOn=()=>!!sbCode&&window.self===window.top;
+let sbStatus='off';
+async function sbRpc(fn,body){const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('http '+r.status);const t=await r.text();return t?JSON.parse(t):null;}
+function mergeInto(stIn,hIn){
+  const st=Object.assign(defState(),migrate(JSON.parse(JSON.stringify(stIn||{}))));let added=0,tAdded=0;
+  const byId=new Map(hist.map(h=>[h.i,h]));
+  (hIn||[]).forEach(h=>{if(!h||!h.i)return;const cur=byId.get(h.i);if(!cur){byId.set(h.i,h);added++;}else if(!cur.k&&h.k){byId.set(h.i,h);}});
+  hist=[...byId.values()].sort((a,b)=>(a.d||0)-(b.d||0));
+  const tk=new Set(state.tests.map(t=>t.d+'_'+t.l));(st.tests||[]).forEach(t=>{if(!tk.has(t.d+'_'+t.l)){state.tests.push(t);tAdded++;}});state.tests.sort((a,b)=>a.d-b.d);
+  state.level=Math.max(state.level,st.level);for(const k in st.best)state.best[k]=Math.max(state.best[k]||0,st.best[k]);
+  for(const k in st.topics){const a=state.topics[k],b=st.topics[k];if(!a||b.n>a.n)state.topics[k]=b;}
+  state.answered=Math.max(state.answered,st.answered||0);state.correct=Math.max(state.correct,st.correct||0);state.repBest=Math.max(state.repBest||0,st.repBest||0);state.cinLevel=Math.max(state.cinLevel||0,st.cinLevel||0);
+  if(!state.errors.length&&st.errors)state.errors=st.errors;state.histInit=true;
+  return{added,tAdded};}
+function sbPayload(){return{v:1,state:JSON.parse(JSON.stringify(state)),hist:JSON.parse(JSON.stringify(hist))};}
+let sbChain=Promise.resolve(),sbTimer=0,sbResetNext=false;
+function sbSync(opts={}){if(!sbOn())return Promise.resolve();
+  sbChain=sbChain.then(async()=>{try{
+    if(sbResetNext){sbResetNext=false;await sbRpc('guardar_progreso',{p_codigo:sbCode,p_datos:sbPayload()});sbStatus='ok';updateStoreNote();return;}
+    const remote=await sbRpc('leer_progreso',{p_codigo:sbCode});
+    if(remote===null){sbStatus='bad';updateStoreNote();return;}
+    const before=hist.length+'|'+state.tests.length+'|'+state.level;
+    let r={added:0,tAdded:0};if(remote&&remote.state)r=mergeInto(remote.state,remote.hist);
+    const changed=r.added||r.tAdded||before!==hist.length+'|'+state.tests.length+'|'+state.level;
+    if(changed)saveLocal();
+    const remoteN=remote&&remote.hist?remote.hist.length:-1,remoteT=remote&&remote.state&&remote.state.tests?remote.state.tests.length:-1;
+    if(opts.force||remoteN!==hist.length||remoteT!==state.tests.length||!remote.state)await sbRpc('guardar_progreso',{p_codigo:sbCode,p_datos:sbPayload()});
+    sbStatus='ok';updateStoreNote();if(changed&&opts.render!==false)renderAll();
+  }catch(e){sbStatus='err';updateStoreNote();}});return sbChain;}
+function sbSchedule(){if(!sbOn())return;clearTimeout(sbTimer);sbTimer=setTimeout(()=>sbSync({force:true,render:false}),1200);}
+function updateStoreNote(){const el=$('#storeNote');if(!el)return;
+  el.textContent=sbOn()?(sbStatus==='ok'?'Progreso sincronizado online: se ve en cualquier ordenador donde se haya abierto el enlace.':sbStatus==='bad'?'El código del enlace no es válido: el progreso solo se guarda en este navegador.':sbStatus==='err'?'Sin conexión: el progreso se guarda en este navegador y se sincronizará al volver la conexión.':'Conectando…'):storeMode==='cloud'?'Progreso guardado en tu cuenta: se conserva en cualquier dispositivo.':'Progreso guardado en este navegador.';}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbSync();});
+window.addEventListener('online',()=>sbSync({force:true}));
 
 /* ================= navegación ================= */
 const VIEWS=['inicio','teoria','form','lab','test','repaso','stats','hist'];
@@ -1515,7 +1555,7 @@ function renderHome(){
   $('#levelGrid').innerHTML=LEVELS.map(l=>{const st=l.n<state.level?'ok':l.n===state.level?'cur':l.n<=5?'open':'lock';const best=state.best[l.n];
     const pill=st==='ok'?`<span class="pill ok">Superado${best!=null?' · mejor '+best:''}</span>`:st==='cur'?`<span class="pill cur">Toca ahora${best!=null?' · mejor '+best:''}</span>`:st==='open'?`<span class="pill ok">Abierto${best!=null?' · mejor '+best:''}</span>`:'<span class="pill lock">Bloqueado</span>';
     return `<div class="lvl ${st==='open'?'ok':st}"><div class="row" style="justify-content:space-between"><span class="n">NIVEL ${l.n}</span>${pill}</div><h3>${l.name}</h3><p>${l.desc}</p>${st!=='lock'?`<div class="row" style="gap:8px"><button class="btn small ${st==='cur'?'':'ghost'}" data-start="${l.n}">${st==='ok'?'Repetir test':'Hacer test'}</button><button class="btn ghost small" data-extra="${l.n}">Ejercicio extra</button></div>`:''}</div>`;}).join('');
-  $('#storeNote').textContent=storeMode==='cloud'?'Progreso guardado en tu cuenta: se conserva en cualquier dispositivo.':'Progreso guardado en este navegador.';
+  updateStoreNote();
 }
 $('#heroStart').onclick=()=>startTest(state.level);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b)startTest(+b.dataset.start);});
@@ -1656,13 +1696,7 @@ function closeDrawer(){$('#drawerBg').hidden=true;$('#formDrawer').hidden=true;d
 /* ---- copia de seguridad ---- */
 function exportCode(){const json=JSON.stringify({app:'fisica-pista',state,hist});return 'FP1:'+btoa(unescape(encodeURIComponent(json)));}
 function importCode(code){code=(code||'').trim();if(!code.startsWith('FP1:'))throw new Error('formato');const d=JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));if(!d||d.app!=='fisica-pista'||!d.state)throw new Error('formato');
-  const st=Object.assign(defState(),migrate(d.state));let added=0;
-  const byId=new Map(hist.map(h=>[h.i,h]));(d.hist||[]).forEach(h=>{if(h&&h.i&&!byId.has(h.i)){byId.set(h.i,h);added++;}});hist=[...byId.values()].sort((a,b)=>(a.d||0)-(b.d||0));
-  const tk=new Set(state.tests.map(t=>t.d+'_'+t.l));let tAdded=0;(st.tests||[]).forEach(t=>{if(!tk.has(t.d+'_'+t.l)){state.tests.push(t);tAdded++;}});state.tests.sort((a,b)=>a.d-b.d);
-  state.level=Math.max(state.level,st.level);for(const k in st.best)state.best[k]=Math.max(state.best[k]||0,st.best[k]);
-  for(const k in st.topics){const a=state.topics[k],b=st.topics[k];if(!a||b.n>a.n)state.topics[k]=b;}
-  state.answered=Math.max(state.answered,st.answered||0);state.correct=Math.max(state.correct,st.correct||0);state.repBest=Math.max(state.repBest||0,st.repBest||0);state.cinLevel=Math.max(state.cinLevel||0,st.cinLevel||0);
-  if(!state.errors.length&&st.errors)state.errors=st.errors;state.histInit=true;saveLocal();saveCloud(true);return{added,tAdded};}
+  const r=mergeInto(d.state,d.hist);saveLocal();saveCloud(true);sbSchedule();return r;}
 function initBackup(){
   $('#bkCopy').onclick=()=>{const code=exportCode();const ta=$('#bkOut');ta.value=code;ta.hidden=false;
     const done=m=>{$('#bkMsg').textContent=m;};
@@ -1776,7 +1810,7 @@ function renderStats(){
   $('#errList').innerHTML=errs.length?`<div style="display:grid;gap:10px">${errs.map(e=>`<div style="display:grid;gap:2px;border-bottom:1px solid var(--line);padding-bottom:8px"><span class="qtopic" style="font-size:.8rem">${originLabel(e)} · ${TOPICS[e.t]||''}</span><span style="font-size:.95rem">${esc(e.q)}</span></div>`).join('')}<div><button class="btn ghost small" data-go="hist">Ver todo en el historial</button></div></div>`:'<p class="empty">Sin fallos registrados.</p>';
   $('#resetBox').innerHTML='<button class="btn ghost small" id="resetAsk">Borrar progreso</button>';
   $('#resetAsk').onclick=()=>{$('#resetBox').innerHTML='<span>¿Seguro? Se borra todo.</span><button class="btn small" id="resetYes">Sí, borrar</button><button class="btn ghost small" id="resetNo">Cancelar</button>';
-    $('#resetYes').onclick=()=>{state=defState();state.histInit=true;hist=[];saveLocal();saveCloud(true);renderAll();};$('#resetNo').onclick=renderStats;};
+    $('#resetYes').onclick=()=>{state=defState();state.histInit=true;hist=[];saveLocal();saveCloud(true);sbResetNext=true;sbSync();renderAll();};$('#resetNo').onclick=renderStats;};
 }
 
 /* ================= teoría: figuras ================= */
@@ -1882,6 +1916,7 @@ $('#formPdf').onclick=downloadForm;if(window.self===window.top){$('#formPrint').
 const restored=restoreQuiz();const h0=location.hash.slice(1);
 show(VIEWS.includes(h0)&&(h0!=='test'||restored)?h0:'inicio');
 setTimeout(()=>initCloud(),0);
+sbSync({force:true});
 
 /* autocomprobación (solo para pruebas) */
 window.__selftest=function(N=150){const errs=[];for(const k in GEN){for(let i=0;i<N;i++){let q;try{q=GEN[k].fn();}catch(e){errs.push(k+': '+e.message);break;}
