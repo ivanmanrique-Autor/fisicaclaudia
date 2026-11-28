@@ -266,6 +266,41 @@ main{padding-bottom:96px}
 .carscore{font-size:1rem;color:var(--muted)}
 .carscore .num{font-family:var(--f-mono);font-weight:600;color:var(--ink);font-size:1.25rem}
 @media (max-width:640px){.carnext{justify-self:stretch;justify-content:center}}
+/* Actividad */
+.act-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:820px){.act-grid{grid-template-columns:1fr}}
+.cal-head,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal-head{margin-bottom:5px}
+.cal-head span{text-align:center;font-family:var(--f-display);font-weight:600;color:var(--muted);font-size:.85rem}
+.cal-day{position:relative;aspect-ratio:1/1.1;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);padding:4px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;min-width:0;color:var(--ink);font:inherit}
+.cal-day:disabled{cursor:default}
+.cal-day.fut{opacity:.35}
+.cal-day.today{border-color:var(--ink)}
+.cal-day.sel{box-shadow:0 0 0 3px var(--chalk);border-color:var(--chalk)}
+.ctop{display:flex;justify-content:space-between;gap:2px;font-family:var(--f-mono);font-size:.72rem;line-height:1.1;min-width:0}
+.cn{font-weight:700}
+.cal-range{font-size:.85rem;color:var(--muted);margin-bottom:6px;font-family:var(--f-display);letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+@media (max-width:480px){.ctop{font-size:.62rem}.cal-day{padding:3px}.b{height:6px}}
+.bands{display:grid;gap:2px}
+.b{display:block;height:7px;border-radius:2px}
+.b.good{background:var(--ok)}.b.mid{background:var(--chalk)}.b.bad{background:var(--bad)}.b.none{background:var(--surface2);box-shadow:inset 0 0 0 1px var(--line)}
+.cal-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.85rem;color:var(--muted);align-items:center}
+.cal-legend span{display:inline-flex;align-items:center;gap:6px}.cal-legend .b{width:18px}
+.lg-f{flex-basis:100%}
+.fr-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fr-tile{border-radius:10px;padding:10px;display:grid;gap:2px;border:1.5px solid var(--line);background:var(--surface);min-width:0}
+.fr-tile.good{background:var(--ok-soft);border-color:var(--ok)}.fr-tile.bad{background:var(--bad-soft);border-color:var(--bad)}.fr-tile.mid{border-color:var(--chalk)}
+.fr-tile .num{font-family:var(--f-mono);font-weight:600}
+.day-detail{display:grid;gap:10px;align-content:start}
+.day-detail h3::first-letter{text-transform:uppercase}
+.alerts{display:grid;gap:8px}
+.day-list summary{cursor:pointer;font-weight:600}
+.act-tbl tr[data-day]{cursor:pointer}.act-tbl tr.muted td{color:var(--muted)}.act-tbl tr.selrow td{background:var(--eqbg)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.dot.good{background:var(--ok)}.dot.mid{background:var(--chalk)}.dot.bad{background:var(--bad)}.dot.none{background:var(--line)}
+.chipf{display:inline-block;font-size:.78rem;font-family:var(--f-mono);padding:1px 6px;border-radius:6px;border:1px solid var(--line);white-space:nowrap}
+.chipf.good{color:var(--ok);border-color:var(--ok)}.chipf.bad{color:var(--bad);border-color:var(--bad)}.chipf.mid{border-color:var(--chalk)}
+.tile .sub{display:block;font-family:var(--f-body);font-size:.8rem;color:var(--muted);font-weight:500}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 </style>
 
@@ -580,6 +615,10 @@ main{padding-bottom:96px}
     <h2>Estadísticas de entrenamiento</h2>
   </div>
   <div class="tiles" id="statTiles"></div>
+  <div class="card" style="display:grid;gap:14px">
+    <div><h3>Actividad por días</h3><p class="lead" style="font-size:.95rem;margin-top:4px">Qué días y en qué franja ha practicado, y cómo le ha ido. Pulsa un día del calendario o de la tabla para ver el detalle.</p></div>
+    <div id="actBox" style="display:grid;gap:14px"></div>
+  </div>
   <div class="card" style="display:grid;gap:12px">
     <h3>Nota de cada test</h3>
     <div id="scoreChart" style="overflow-x:auto"></div>
@@ -1820,7 +1859,7 @@ function tLab(t){return t.u==='rep'?'R':t.u==='cin'?'C'+t.l:'F'+t.l;}
 function renderRepNote(){const r=state.tests.filter(t=>t.u==='rep');$('#repNote').textContent=r.length?`${r.length} test${r.length>1?'s':''} de repaso · nota media ${f(r.reduce((a,t)=>a+t.c*2,0)/r.length,1)}`:'Aún no has hecho ninguno.';}
 
 /* ================= estadísticas ================= */
-function renderStats(){
+function renderStats(){renderActivity();
   const av=avgNota();const pct=state.answered?Math.round(100*state.correct/state.answered):null;const best=state.tests.length?Math.max(...state.tests.map(t=>t.c*2)):null;
   $('#statTiles').innerHTML=[['Nivel de fuerzas',state.level+' / 9'],['Tests hechos',state.tests.length],['Nota media',av==null?'—':f(av,1)],['Preguntas acertadas',pct==null?'—':`${state.correct}/${state.answered}`]].map(t=>`<div class="tile"><div class="k">${t[0]}</div><div class="v">${t[1]}</div></div>`).join('');
   const T=state.tests.slice(-30);
@@ -2123,6 +2162,73 @@ function initCar(){
   $('#carRepeat').onclick=()=>{if(car.q){const v=car.voice;car.voice=true;say(car.answered?car.q.steps[0][1]:car.q.q+'. '+car.q.opts.map((o,j)=>'ABC'[j]+': '+o.t).join('. '));car.voice=v;}};
   if(!canSpeak)$('#carRepeat').hidden=true;
 }
+
+
+/* ================= actividad por días y franjas ================= */
+const FRANJAS=[['m','Mañana','6–14 h'],['t','Tarde','14–21 h'],['n','Noche','21–6 h']];
+const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
+const franjaOf=d=>{const h=new Date(d).getHours();return h>=6&&h<14?'m':h>=14&&h<21?'t':'n';};
+const accCls=(ok,n)=>!n?'none':ok/n>=0.75?'good':ok/n>=0.5?'mid':'bad';
+const pctTxt=(ok,n)=>n?Math.round(100*ok/n)+'%':'—';
+let actDay=null;
+function actData(){const days={};for(const h of hist){if(!h.d||h.x==='a')continue;const k=dayKey(h.d),f=franjaOf(h.d);const D=days[k]||(days[k]={n:0,ok:0,f:{m:{n:0,ok:0},t:{n:0,ok:0},n:{n:0,ok:0}},items:[],topics:{}});D.n++;D.f[f].n++;if(h.o){D.ok++;D.f[f].ok++;}D.items.push(h);D.topics[h.t]=(D.topics[h.t]||0)+1;}return days;}
+function studyMinutes(items){const t=items.map(h=>h.d).sort((a,b)=>a-b);let ms=60000;for(let i=1;i<t.length;i++)ms+=Math.min(t[i]-t[i-1],5*60000);return Math.round(ms/60000);}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function mondayOf(d){const x=new Date(d);x.setHours(0,0,0,0);const wd=(x.getDay()+6)%7;return addDays(x,-wd);}
+function sumRange(days,from,to){let n=0,ok=0,act=0;for(let d=new Date(from);d<to;d=addDays(d,1)){const D=days[dayKey(d)];if(D){n+=D.n;ok+=D.ok;act++;}}return{n,ok,act};}
+function renderActivity(){
+  const box=$('#actBox');if(!box)return;const days=actData();const today=new Date();today.setHours(0,0,0,0);const tk=dayKey(today);
+  const keys=Object.keys(days).sort();
+  if(!keys.length){box.innerHTML='<p class="empty">Todavía no hay ejercicios con fecha. En cuanto haga alguno aparecerá aquí, día a día.</p>';return;}
+  if(!actDay||!days[actDay])actDay=days[tk]?tk:keys[keys.length-1];
+  // resumen
+  let streak=0;for(let d=new Date(today);;d=addDays(d,-1)){if(days[dayKey(d)])streak++;else if(dayKey(d)===tk)continue;else break;if(streak>400)break;}
+  const mon=mondayOf(today),prevMon=addDays(mon,-7),tomorrow=addDays(today,1);
+  const w=sumRange(days,mon,tomorrow),pw=sumRange(days,prevMon,mon);const elapsed=Math.round((tomorrow-mon)/864e5);
+  const last=new Date(keys[keys.length-1]+'T12:00:00');const since=Math.round((today-new Date(keys[keys.length-1]+'T00:00:00'))/864e5);
+  const arrow=(a,b)=>a>b?'<span style="color:var(--ok)">▲</span>':a<b?'<span style="color:var(--bad)">▼</span>':'';
+  const wAcc=w.n?w.ok/w.n:null,pAcc=pw.n?pw.ok/pw.n:null;
+  const tiles=[['Racha',`${streak} día${streak===1?'':'s'}`],['Días esta semana',`${w.act} / ${elapsed}`],['Ejercicios esta semana',`${w.n} ${arrow(w.n,pw.n)}<small class="sub">anterior: ${pw.n}</small>`],['Aciertos esta semana',`${wAcc==null?'—':Math.round(wAcc*100)+'%'} ${wAcc!=null&&pAcc!=null?arrow(Math.round(wAcc*100),Math.round(pAcc*100)):''}<small class="sub">anterior: ${pAcc==null?'—':Math.round(pAcc*100)+'%'}</small>`]];
+  // avisos
+  const alerts=[];
+  if(since>=2)alerts.push(['bad',`Hace ${since} días que no hace ningún ejercicio (el último fue el ${last.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}).`]);
+  if(wAcc!=null&&pAcc!=null&&w.n>=5&&pw.n>=5&&wAcc<pAcc-0.1)alerts.push(['bad',`Esta semana acierta menos que la anterior (${Math.round(wAcc*100)}% frente a ${Math.round(pAcc*100)}%).`]);
+  const wt={};for(let d=new Date(mon);d<tomorrow;d=addDays(d,1)){const D=days[dayKey(d)];if(D)D.items.forEach(h=>{const x=wt[h.t]||(wt[h.t]={n:0,ok:0});x.n++;if(h.o)x.ok++;});}
+  Object.entries(wt).filter(([t,x])=>x.n>=3&&x.ok/x.n<0.5).forEach(([t,x])=>alerts.push(['bad',`Esta semana falla bastante en <b>${TOPICS[t]||t}</b>: ${x.ok} de ${x.n}.`]));
+  if(!alerts.length&&w.n)alerts.push(['ok',`Buena semana: ${w.n} ejercicios en ${w.act} día${w.act===1?'':'s'}${wAcc!=null?', con un '+Math.round(wAcc*100)+'% de aciertos':''}.`]);
+  // calendario (6 semanas)
+  const start=addDays(mondayOf(today),-35);const fmtD=x=>x.toLocaleDateString('es-ES',{day:'numeric',month:'short'});let cal=`<div class="cal-range">${fmtD(start)} – ${fmtD(addDays(start,41))}</div>`+'<div class="cal-head">'+['L','M','X','J','V','S','D'].map(x=>`<span>${x}</span>`).join('')+'</div><div class="cal">';
+  for(let i=0;i<42;i++){const d=addDays(start,i),k=dayKey(d),D=days[k],fut=d>today;
+    const lab=d.getDate()===1||i===0?d.toLocaleDateString('es-ES',{day:'numeric',month:'short'}):d.getDate();
+    const bands=FRANJAS.map(([f,nm])=>{const x=D?D.f[f]:{n:0,ok:0};return `<i class="b ${accCls(x.ok,x.n)}" title="${nm}: ${x.n?x.ok+' de '+x.n+' bien':'sin actividad'}"></i>`;}).join('');
+    cal+=`<button class="cal-day ${fut?'fut':''} ${k===actDay?'sel':''} ${k===tk?'today':''}" data-day="${k}" ${fut||!D?'disabled':''} aria-label="${d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}: ${D?D.ok+' de '+D.n+' bien':'sin actividad'}"><span class="ctop"><span class="cd">${d.getDate()}</span>${D?`<span class="cn">${D.n}</span>`:''}</span><span class="bands">${bands}</span></button>`;}
+  cal+='</div>';
+  const legend=`<div class="cal-legend"><span><i class="b good"></i>75% o más bien</span><span><i class="b mid"></i>50–74%</span><span><i class="b bad"></i>menos del 50%</span><span><i class="b none"></i>sin actividad</span><span class="lg-f">Franjas de cada día, de arriba abajo: mañana (6–14 h), tarde (14–21 h) y noche (21–6 h). El número es cuántos ejercicios hizo.</span></div>`;
+  // detalle del día
+  const D=days[actDay];const dd=new Date(actDay+'T12:00:00');
+  const fr=FRANJAS.map(([f,nm,h])=>{const x=D.f[f];return `<div class="fr-tile ${accCls(x.ok,x.n)}"><b>${nm}</b><span class="store-note">${h}</span><span class="num">${x.n?`${x.ok}/${x.n} · ${pctTxt(x.ok,x.n)}`:'—'}</span></div>`;}).join('');
+  const items=D.items.slice().sort((a,b)=>a.d-b.d);
+  const list=items.map(h=>`<div class="hrow"><div class="hmain"><span class="mark ${h.o?'ok':'bad'}">${h.o?'✓':'✗'}</span><div class="htxt"><div class="hmeta">${new Date(h.d).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})} · ${originLabel(h)} · ${TOPICS[h.t]||''}</div><div>${esc(h.q)}</div></div><div class="hbtns">${h.k?`<button class="btn ghost small" data-view="${h.i}" data-root="d_${h.i}">Ver</button>`:''}</div></div><div class="hreview" id="rv_d_${h.i}" hidden></div></div>`).join('');
+  const topics=Object.entries(D.topics).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`${TOPICS[t]||t} (${n})`).join(' · ');
+  // tabla 14 días
+  let rows='';for(let i=0;i<14;i++){const d=addDays(today,-i),k=dayKey(d),X=days[k];
+    rows+=`<tr class="${X?'':'muted'} ${k===actDay?'selrow':''}" ${X?`data-day="${k}"`:''}><td>${d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}</td><td class="num">${X?X.n:0}</td><td class="num" style="color:var(--ok)">${X?X.ok:''}</td><td class="num" style="color:var(--bad)">${X?X.n-X.ok:''}</td><td class="num"><span class="dot ${X?accCls(X.ok,X.n):'none'}"></span>${X?pctTxt(X.ok,X.n):''}</td><td class="num">${X?'~'+studyMinutes(X.items)+' min':''}</td><td>${X?FRANJAS.map(([f,nm])=>X.f[f].n?`<span class="chipf ${accCls(X.f[f].ok,X.f[f].n)}" title="${nm}">${nm[0]} ${X.f[f].ok}/${X.f[f].n}</span>`:'').join(' '):''}</td></tr>`;}
+  box.innerHTML=`<div class="tiles">${tiles.map(t=>`<div class="tile"><div class="k">${t[0]}</div><div class="v">${t[1]}</div></div>`).join('')}</div>
+    <div class="alerts">${alerts.map(a=>`<div class="fb ${a[0]}"><div>${a[1]}</div></div>`).join('')}</div>
+    <div class="act-grid">
+      <div class="cal-wrap">${cal}${legend}</div>
+      <div class="day-detail">
+        <h3>${dd.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</h3>
+        <p class="lead" style="font-size:.95rem">${D.n} ejercicios · <b style="color:var(--ok)">${D.ok} bien</b> · <b style="color:var(--bad)">${D.n-D.ok} mal</b> · ${pctTxt(D.ok,D.n)} · ~${studyMinutes(D.items)} min</p>
+        <div class="fr-tiles">${fr}</div>
+        <p class="store-note">Temas: ${topics}</p>
+      </div>
+    </div>
+    <details class="day-list"><summary>Ver los ${D.n} ejercicios de este día</summary><div class="hlist" style="margin-top:10px">${list}</div></details>
+    <h3 style="margin-top:8px">Últimos 14 días</h3>
+    <div class="tbl-wrap"><table class="act-tbl"><thead><tr><th>Día</th><th class="num">Ejercicios</th><th class="num">Bien</th><th class="num">Mal</th><th class="num">Aciertos</th><th class="num">Tiempo</th><th>Franjas (M/T/N)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-day]');if(!c||c.disabled)return;actDay=c.dataset.day;renderActivity();const dd=$('.day-detail');if(dd&&window.innerWidth<820)dd.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'start'});});
 
 /* ================= arranque ================= */
 function renderAll(){renderHome();if(!$('#v-hist').hidden)renderHist();if(!$('#v-stats').hidden)renderStats();if(!$('#v-test').hidden&&!quiz)renderTestHome();}
