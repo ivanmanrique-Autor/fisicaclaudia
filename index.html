@@ -1688,16 +1688,16 @@ function renderHist(){
     <div class="hmain"><span class="mark ${h.o?'ok':'bad'}" aria-label="${h.o?'Acertado':'Fallado'}">${h.o?'✓':'✗'}</span>
       <div class="htxt"><div class="hmeta">${fmtDate(h.d)} · ${originLabel(h)} · ${TOPICS[h.t]||''}</div><div>${esc(h.q)}</div>
       ${ks.length?`<div class="hkids"><span>Refuerzos (${ks.length}):</span>${ks.map((k,j)=>`<button class="kid ${k.o?'ok':'bad'}" data-view="${k.i}" data-root="${h.i}" title="Refuerzo ${j+1} · ${fmtDate(k.d)} · ${k.o?'acertado':'fallado'}">${k.o?'✓':'✗'}</button>`).join('')}</div>`:''}</div>
-      <div class="hbtns">${h.k?`<button class="btn ghost small" data-view="${h.i}" data-root="${h.i}">Ver</button>`:''}<button class="btn small" data-ref="${h.i}">${refLabel(h)}</button></div></div>
+      <div class="hbtns">${h.k||h.x==='a'?`<button class="btn ghost small" data-view="${h.i}" data-root="${h.i}">Ver</button>`:''}<button class="btn small" data-ref="${h.i}">${refLabel(h)}</button></div></div>
     <div class="hreview" id="rv_${h.i}" hidden></div></div>`;}).join('')+(list.length>histShow?`<div><button class="btn ghost" id="histMore">Mostrar ${Math.min(40,list.length-histShow)} más</button></div>`:'');
   const more=$('#histMore');if(more)more.onclick=()=>{histShow+=40;renderHist();};
 }
 function renderReview(box,rec){
   const q=buildQuestion(rec.k,rec.s);if(!q){box.innerHTML='<p class="empty">Este ejercicio no se puede reconstruir.</p>';return;}
-  const ci=q.opts.findIndex(o=>o.ok);const same=shortText(q.q)===rec.q;const ch=q.opts[rec.c];
+  const ci=q.opts.findIndex(o=>o.ok);const same=rec.rc||shortText(q.q)===rec.q;const ch=rec.c!=null?q.opts[rec.c]:null;
   box.innerHTML=`<div class="qcard" style="gap:12px">
     <div class="qtopic">${rec.x==='r'?'Refuerzo · ':''}${fmtDate(rec.d)} · ${rec.o?'<span style="color:var(--ok)">acertado</span>':'<span style="color:var(--bad)">fallado</span>'}</div>
-    ${same?'':'<p class="store-note">La web se ha actualizado desde que hiciste este ejercicio: puede verse con algún cambio.</p>'}
+    ${same?'':'<p class="store-note">La web se ha actualizado desde que hiciste este ejercicio: puede verse con algún cambio.</p>'}${rec.rc?'<p class="store-note">Ejercicio recuperado de la versión anterior de la web: se guardó el enunciado pero no qué respuesta marcaste. Aquí tienes la respuesta correcta y la resolución completa.</p>':''}
     <div class="qtext">${q.q}</div><div class="rvis"></div>
     <div class="opts">${q.opts.map((o,j)=>`<div class="opt ${j===ci?'right':j===rec.c?'wrong':'dim'}"><span class="l">${'ABCD'[j]}</span><span class="t">${o.t}${j===rec.c?' <b>← tu respuesta</b>':''}</span></div>`).join('')}</div>
     ${!rec.o&&ch&&ch.why?`<div class="fb bad"><div>${ch.why}</div></div>`:''}
@@ -1706,7 +1706,24 @@ function renderReview(box,rec){
   if(q.scene&&q.scene.tEnd){const s=box.querySelector('.rsim');s.innerHTML='<div class="steps-title" style="margin-bottom:8px">Míralo en la pista</div>';s.append(scenePlayer(q.scene,true));}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;const rec=hist.find(h=>h.i===b.dataset.view);const box=$('#rv_'+b.dataset.root);if(!rec||!box)return;
-  if(!box.hidden&&box.dataset.cur===rec.i){box.hidden=true;box.innerHTML='';return;}box.dataset.cur=rec.i;box.hidden=false;renderReview(box,rec);});
+  if(!box.hidden&&box.dataset.cur===rec.i){box.hidden=true;box.innerHTML='';return;}box.dataset.cur=rec.i;box.hidden=false;
+  if(rec.k){renderReview(box,rec);return;}
+  if(rec.nf){box.innerHTML='<p class="empty">No se ha podido recuperar este ejercicio de la versión anterior. Puedes hacer un refuerzo del mismo tema.</p>';return;}
+  box.innerHTML='<p class="store-note">Recuperando el ejercicio a partir del enunciado…</p>';
+  reconstructOld(rec).then(ok=>{if(box.dataset.cur!==rec.i)return;if(ok)renderReview(box,rec);else box.innerHTML='<p class="empty">No se ha podido recuperar este ejercicio de la versión anterior. Puedes hacer un refuerzo del mismo tema.</p>';});});
+/* ---- recuperar ejercicios guardados solo como texto (versión anterior) ---- */
+const _pl=document.createElement('div');
+function plainQ(html){_pl.innerHTML=html;_pl.querySelectorAll('table,.tbl-wrap,svg').forEach(x=>x.remove());return _pl.textContent.trim().replace(/\s+/g,' ');}
+function oldMatch(stored,txt){const s=(stored||'').trim();return s.endsWith('…')?txt.startsWith(s.slice(0,-1)):txt===s;}
+async function reconstructOld(rec){
+  const cp=(a,b)=>{let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return i;};
+  let keys=(TOPIC_LADDER[rec.t]||[]).slice();if(!keys.length)keys=Object.keys(GEN);
+  const scored=keys.map(k=>{let best=0;for(let s=1;s<=4;s++){rng=mulberry32(s);try{best=Math.max(best,cp(plainQ(GEN[k].fn().q),rec.q));}catch(e){}finally{rng=Math.random;}}return{k,sc:best};}).sort((a,b)=>b.sc-a.sc);
+  for(const [n,{k}] of scored.slice(0,3).entries()){
+    for(let s=1;s<=(n===0?60000:8000);s++){if(s%250===0)await new Promise(r=>setTimeout(r,0));
+      let q=null;rng=mulberry32(s);try{q=GEN[k].fn();}catch(e){}finally{rng=Math.random;}
+      if(q&&oldMatch(rec.q,plainQ(q.q))){rec.k=k;rec.s=s;rec.rc=1;save();return true;}}}
+  rec.nf=1;save();return false;}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hf]');if(b){histFilter=b.dataset.hf;histShow=40;renderHist();}});
 document.addEventListener('change',e=>{if(e.target.id==='histTopic'){histTopic=e.target.value;histShow=40;renderHist();}});
 
